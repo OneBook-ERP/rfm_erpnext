@@ -55,15 +55,13 @@ export function heatmapRows(cells, levels = 5) {
 	return rows;
 }
 
-/** Flows from the previous segment to the current one. Sides are named apart so no flow loops. */
-export function sankeyRows(transitions) {
-	return transitions
-		.filter((transition) => transition.customers > 0)
-		.map((transition) => ({
-			source: `Before: ${transition.from_segment}`,
-			target: `Now: ${transition.to_segment}`,
-			value: transition.customers,
-		}));
+/** One row per pair of previous and current segment, healthy segments first, empty pairs as zero. */
+export function transitionRows(transitions) {
+	const names = segmentOrder([...new Set(transitions.flatMap((t) => [t.from_segment, t.to_segment]))]);
+	const found = new Map(transitions.map((t) => [`${t.from_segment}|${t.to_segment}`, t.customers]));
+	return names.flatMap((before) =>
+		names.map((now) => ({ before, now, customers: found.get(`${before}|${now}`) ?? 0 }))
+	);
 }
 
 export function atRiskRevenueShare(segments) {

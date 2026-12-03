@@ -1,15 +1,15 @@
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
 import { Badge, Button, FormControl } from "frappe-ui";
-import { BarChart, DonutChart, HeatmapChart, NumberCard, SankeyChart } from "frappe-ui/charts";
+import { BarChart, DonutChart, HeatmapChart, NumberCard } from "frappe-ui/charts";
 
 import {
 	atRiskRevenueShare,
 	heatmapRows,
 	movementCount,
-	sankeyRows,
 	segmentColor,
 	segmentOrder,
+	transitionRows,
 } from "./rfm_data.js";
 
 const emit = defineEmits(["title", "actions"]);
@@ -40,7 +40,7 @@ const donut = computed(() => segments.value.map((s) => ({ segment: s.segment, cu
 const revenue = computed(() => segments.value.map((s) => ({ segment: s.segment, revenue: s.monetary })));
 const colors = computed(() => Object.fromEntries(segments.value.map((s) => [s.segment, segmentColor(s.segment)])));
 const heatmap = computed(() => heatmapRows(matrix.value));
-const flows = computed(() => sankeyRows(migration.value.transitions));
+const transitions = computed(() => transitionRows(migration.value.transitions));
 const slipped = computed(() => movementCount(migration.value.movements, "slipped"));
 const upgraded = computed(() => movementCount(migration.value.movements, "upgraded"));
 const atRisk = computed(() => atRiskRevenueShare(segments.value));
@@ -136,7 +136,8 @@ onMounted(async () => {
 </script>
 
 <template>
-	<div class="mx-auto flex max-w-7xl flex-col gap-6 p-6 text-ink-gray-8">
+	<div class="h-full overflow-y-auto">
+		<div class="mx-auto flex max-w-7xl flex-col gap-6 p-6 text-ink-gray-8">
 		<div class="flex flex-wrap items-end justify-between gap-4">
 			<div>
 				<h1 class="text-2xl font-semibold text-ink-gray-9">RFM Intelligence</h1>
@@ -211,17 +212,16 @@ onMounted(async () => {
 						show-data-labels
 					/>
 				</div>
-				<div class="h-[34rem]">
-					<SankeyChart
-						v-if="flows.length"
+				<div class="h-96">
+					<HeatmapChart
+						v-if="transitions.length"
 						title="Segment migration"
-						subtitle="Where customers were at the previous run, and where they are now."
-						:data="flows"
-						source="source"
-						target="target"
-						value="value"
-						vertical
-						:format="full"
+						subtitle="Rows: segment at the previous run. Columns: segment now. The diagonal did not move."
+						:data="transitions"
+						x="now"
+						y="before"
+						value="customers"
+						show-data-labels
 					/>
 					<div v-else class="flex h-full flex-col items-center justify-center rounded-lg border text-center text-sm text-ink-gray-5">
 						<span class="font-medium text-ink-gray-7">Segment migration</span>
@@ -291,5 +291,6 @@ onMounted(async () => {
 				</div>
 			</section>
 		</template>
+		</div>
 	</div>
 </template>

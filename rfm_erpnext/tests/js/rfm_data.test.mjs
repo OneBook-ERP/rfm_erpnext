@@ -5,9 +5,9 @@ import {
 	atRiskRevenueShare,
 	heatmapRows,
 	movementCount,
-	sankeyRows,
 	segmentColor,
 	segmentOrder,
+	transitionRows,
 } from "../../rfm_intelligence/page/rfm_workspace/rfm_data.js";
 
 test("heatmapRows fills the whole grid, with zero for empty cells", () => {
@@ -31,17 +31,25 @@ test("heatmapRows supports a different number of score levels", () => {
 	assert.equal(heatmapRows([], 3).length, 9);
 });
 
-test("sankeyRows keeps both sides apart, so an unchanged segment is not a loop", () => {
-	const rows = sankeyRows([
+test("transitionRows makes a full grid of previous by current segment, zero for empty pairs", () => {
+	const rows = transitionRows([
 		{ from_segment: "Champions", to_segment: "Champions", customers: 8 },
 		{ from_segment: "Champions", to_segment: "At Risk", customers: 2 },
+		{ from_segment: "At Risk", to_segment: "Lost", customers: 3 },
 	]);
-	assert.deepEqual(rows[0], { source: "Before: Champions", target: "Now: Champions", value: 8 });
-	assert.ok(rows.every((row) => row.source !== row.target));
+	assert.equal(rows.length, 9);
+	assert.equal(rows.find((r) => r.before === "Champions" && r.now === "At Risk").customers, 2);
+	assert.equal(rows.find((r) => r.before === "Lost" && r.now === "Champions").customers, 0);
 });
 
-test("sankeyRows ignores empty flows", () => {
-	assert.deepEqual(sankeyRows([{ from_segment: "A", to_segment: "B", customers: 0 }]), []);
+test("transitionRows lists healthy segments first on both axes", () => {
+	const rows = transitionRows([{ from_segment: "Lost", to_segment: "Champions", customers: 1 }]);
+	assert.deepEqual([...new Set(rows.map((r) => r.before))], ["Champions", "Lost"]);
+	assert.deepEqual([...new Set(rows.map((r) => r.now))], ["Champions", "Lost"]);
+});
+
+test("transitionRows is empty without any transition", () => {
+	assert.deepEqual(transitionRows([]), []);
 });
 
 test("known segments keep a fixed colour and unknown ones still get one", () => {
