@@ -5,7 +5,7 @@ from frappe.tests import IntegrationTestCase
 
 from rfm_erpnext.runner.presets import create_profile
 from rfm_erpnext.runner.source import load_transactions
-from rfm_erpnext.tests.seed import get_company, insert_invoice_rows, seed_customers
+from rfm_erpnext.tests.seed import get_test_company, insert_invoice_rows, seed_customers
 
 AS_OF = date(2026, 6, 30)
 
@@ -13,7 +13,7 @@ AS_OF = date(2026, 6, 30)
 def invoice(customer, posting_date, net, **extra):
 	return {
 		"customer": customer,
-		"company": get_company(),
+		"company": get_test_company(),
 		"posting_date": posting_date,
 		"base_net_total": net,
 		**extra,
@@ -27,7 +27,7 @@ class TestSource(IntegrationTestCase):
 		seed_customers(["Source A", "Source B"])
 
 	def setUp(self):
-		self.profile = create_profile(f"Source {frappe.generate_hash(length=6)}", get_company(), "D2C")
+		self.profile = create_profile(f"Source {frappe.generate_hash(length=6)}", get_test_company(), "D2C")
 
 	def load(self):
 		return {t.document: t for t in load_transactions(self.profile, AS_OF)}
@@ -78,8 +78,10 @@ class TestSource(IntegrationTestCase):
 	def test_real_submitted_invoice_and_credit_note_are_read(self):
 		from rfm_erpnext.tests.seed import create_real_invoice
 
-		sale = create_real_invoice("Source B", get_company(), "2026-06-10", rate=300)
-		credit = create_real_invoice("Source B", get_company(), "2026-06-12", rate=100, return_against=sale)
+		sale = create_real_invoice("Source B", get_test_company(), "2026-06-10", rate=300)
+		credit = create_real_invoice(
+			"Source B", get_test_company(), "2026-06-12", rate=100, return_against=sale
+		)
 		loaded = self.load()
 		self.assertEqual(loaded[sale].amount, 300)
 		self.assertEqual((loaded[credit].amount, loaded[credit].is_return), (100, True))

@@ -7,7 +7,7 @@ from rfm_erpnext import api
 from rfm_erpnext.runner.presets import create_profile
 from rfm_erpnext.runner.run import execute_profile
 from rfm_erpnext.tests.scenarios import build_population
-from rfm_erpnext.tests.seed import get_company, seed_transactions
+from rfm_erpnext.tests.seed import get_test_company, seed_transactions
 
 AS_OF = date(2026, 6, 30)
 LATER = date(2026, 10, 30)
@@ -18,8 +18,10 @@ class TestAnalytics(IntegrationTestCase):
 	def setUpClass(cls):
 		super().setUpClass()
 		cls.population = build_population(AS_OF, per_persona=5)
-		seed_transactions(cls.population.transactions, get_company())
-		cls.profile = create_profile(f"Analytics {frappe.generate_hash(length=6)}", get_company(), "D2C").name
+		seed_transactions(cls.population.transactions, get_test_company(), prefix="RFMT-")
+		cls.profile = create_profile(
+			f"Analytics {frappe.generate_hash(length=6)}", get_test_company(), "D2C"
+		).name
 		cls.first = execute_profile(cls.profile, AS_OF)
 		cls.second = execute_profile(cls.profile, LATER)
 		cls.total = len(cls.population.persona_of)

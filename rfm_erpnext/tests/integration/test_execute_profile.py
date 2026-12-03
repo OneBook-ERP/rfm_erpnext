@@ -7,7 +7,7 @@ from frappe.tests import IntegrationTestCase
 from rfm_erpnext.runner.presets import create_profile
 from rfm_erpnext.runner.run import execute_profile
 from rfm_erpnext.tests.scenarios import build_population
-from rfm_erpnext.tests.seed import get_company, seed_customers, seed_transactions
+from rfm_erpnext.tests.seed import get_test_company, seed_customers, seed_transactions
 
 AS_OF = date(2026, 6, 30)
 
@@ -17,10 +17,10 @@ class TestRunner(IntegrationTestCase):
 	def setUpClass(cls):
 		super().setUpClass()
 		cls.population = build_population(AS_OF, per_persona=4)
-		seed_transactions(cls.population.transactions, get_company())
+		seed_transactions(cls.population.transactions, get_test_company(), prefix="RFMT-")
 
 	def setUp(self):
-		self.profile = create_profile(f"Runner {frappe.generate_hash(length=6)}", get_company(), "D2C")
+		self.profile = create_profile(f"Runner {frappe.generate_hash(length=6)}", get_test_company(), "D2C")
 
 	def snapshots(self, run, **filters):
 		return frappe.get_all("RFM Snapshot", {"run": run, **filters}, "*")
