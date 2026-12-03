@@ -1,0 +1,112 @@
+from datetime import date
+
+import frappe
+from frappe.tests import IntegrationTestCase
+
+from rfm_erpnext import api
+from rfm_erpnext.runner.presets import create_profile
+from rfm_erpnext.runner.run import execute_profile
+from rfm_erpnext.tests.scenarios import build_population
+from rfm_erpnext.tests.seed import get_company, seed_transactions
+
+AS_OF = date(2026, 6, 30)
+LATER = date(2026, 10, 30)
+
+
+class TestAnalytics(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		cls.population = build_population(AS_OF, per_persona=5)
+		seed_transactions(cls.population.transactions, get_company())
+		cls.profile = create_profile(f"Analytics {frappe.generate_hash(length=6)}", get_company(), "D2C").name
+		cls.first = execute_profile(cls.profile, AS_OF)
+		cls.second = execute_profile(cls.profile, LATER)
+		cls.total = len(cls.population.persona_of)
+		cls.second_total = frappe.db.get_value("RFM Run", cls.second, "customer_count")
+
+	def test_profiles_lists_enabled_profiles_with_their_latest_run(self):
+		listed = {p["name"]: p for p in api.get_profiles()}
+		self.assertEqual(listed[self.profile]["latest_run"], self.second)
+		self.assertEqual(listed[self.profile]["as_of_date"], str(LATER))
+
+	def test_overview_defaults_to_the_latest_completed_run(self):
+		overview = api.get_overview(self.profile)
+		self.assertEqual((overview["run"], overview["customers"]), (self.second, self.second_total))
+
+	def test_segment_distribution_adds_up(self):
+		segments = api.get_overview(self.profile, self.first)["segments"]
+		self.assertEqual(sum(s["customers"] for s in segments), self.total)
+		self.assertAlmostEqual(sum(s["customer_share"] for s in segments), 100, places=1)
+		self.assertAlmostEqual(sum(s["revenue_share"] for s in segments), 100, places=1)
+
+	def test_matrix_cells_cover_every_customer_and_revenue(self):
+		matrix = api.get_matrix(self.profile, self.first)
+		self.assertEqual(sum(c["customers"] for c in matrix["cells"]), self.total)
+		revenue = frappe.db.sql("select sum(monetary) from `tabRFM Snapshot` where run=%s", self.first)[0][0]
+		self.assertAlmostEqual(sum(c["monetary"] for c in matrix["cells"]), float(revenue), places=1)
+		self.assertTrue(all(1 <= c["recency"] <= 5 and 1 <= c["frequency"] <= 5 for c in matrix["cells"]))
+
+	def test_migration_counts_every_customer_by_movement(self):
+		migration = api.get_migration(self.profile, self.second)
+		self.assertEqual(sum(m["customers"] for m in migration["movements"]), self.second_total)
+		self.assertIn("slipped", {m["movement"] for m in migration["movements"]})
+
+	def test_migration_transitions_link_previous_to_current_segments(self):
+		transitions = api.get_migration(self.profile, self.second)["transitions"]
+		self.assertEqual(sum(t["customers"] for t in transitions), self.second_total)
+		self.assertTrue(all(t["from_segment"] and t["to_segment"] for t in transitions))
+
+	def test_customers_whose_last_order_leaves_the_window_drop_out_of_the_next_run(self):
+		self.assertLess(self.second_total, self.total)
+
+	def test_first_run_has_no_transitions(self):
+		self.assertEqual(api.get_migration(self.profile, self.first)["transitions"], [])
+
+	def test_customer_drill_down_filters_by_segment(self):
+		page = api.get_customers(self.profile, self.first, segment="Champions")
+		self.assertTrue(page["rows"])
+		self.assertEqual({r["segment"] for r in page["rows"]}, {"Champions"})
+		self.assertEqual(page["total"], len(page["rows"]))
+
+	def test_customer_drill_down_filters_by_movement_and_slice(self):
+		page = api.get_customers(self.profile, self.second, movement="slipped")
+		self.assertEqual({r["movement"] for r in page["rows"]}, {"slipped"})
+		territory = page["rows"][0]["territory"]
+		sliced = api.get_customers(self.profile, self.second, territory=territory)
+		self.assertEqual({r["territory"] for r in sliced["rows"]}, {territory})
+
+	def test_customer_drill_down_pages_results(self):
+		page = api.get_customers(self.profile, self.first, limit=10, offset=0)
+		rest = api.get_customers(self.profile, self.first, limit=10, offset=10)
+		self.assertEqual((len(page["rows"]), page["total"]), (10, self.total))
+		self.assertFalse({r["entity"] for r in page["rows"]} & {r["entity"] for r in rest["rows"]})
+
+	def test_drill_down_rows_expose_scores_and_metrics(self):
+		row = api.get_customers(self.profile, self.first, limit=1)["rows"][0]
+		for key in ("entity", "segment", "rfm_code", "recency_days", "frequency", "monetary", "movement"):
+			self.assertIn(key, row)
+
+	def test_unknown_profile_has_no_completed_run(self):
+		with self.assertRaises(frappe.DoesNotExistError):
+			api.get_overview("No Such Profile")
+
+	def test_users_without_read_permission_are_refused(self):
+		frappe.set_user("Guest")
+		self.addCleanup(frappe.set_user, "Administrator")
+		with self.assertRaises(frappe.PermissionError):
+			api.get_overview(self.profile)
+
+	def test_run_now_enqueues_the_profile_run(self):
+		from unittest.mock import patch
+
+		with patch("rfm_erpnext.api.frappe.enqueue") as enqueue:
+			api.run_now(self.profile)
+		enqueue.assert_called_once()
+		self.assertEqual(enqueue.call_args.kwargs["profile_name"], self.profile)
+
+	def test_run_now_needs_write_permission(self):
+		frappe.set_user("Guest")
+		self.addCleanup(frappe.set_user, "Administrator")
+		with self.assertRaises(frappe.PermissionError):
+			api.run_now(self.profile)

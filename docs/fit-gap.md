@@ -36,6 +36,7 @@
 - Quantile segments depend on the population. A customer near a boundary can land in the neighbouring segment when the population changes. Threshold scoring is stable.
 - Cold-start customers still take part in quantile ranking. Only their segment is overridden.
 - Customers with only returns in the window are not evaluated.
+- Customers whose last order leaves the lookback window drop out of the next run instead of moving to a lapsed segment, so their slip is invisible in migration views. Open decision: carry them forward as a lapsed segment (for example `Lost`).
 - `Cannot Lose Them` ranks below `At Risk` in health order, so a move from one to the other reads as a slip.
 
 ## Risks
