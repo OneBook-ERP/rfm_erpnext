@@ -7,6 +7,8 @@ from rfm_erpnext.engine.pipeline import RfmEngine
 from rfm_erpnext.engine.scoring import Band, QuantileScoring, ThresholdScoring
 from rfm_erpnext.engine.segments import default_matrix
 
+B2B_RECENCY_BANDS = [Band(5, 0, 31), Band(4, 31, 91), Band(3, 91, 181), Band(2, 181, 366), Band(1, 366)]
+B2B_FREQUENCY_BANDS = [Band(1, 0, 2), Band(2, 2, 4), Band(3, 4, 7), Band(4, 7, 12), Band(5, 12)]
 B2B_MONETARY_BANDS = [
 	Band(1, 0, 50_000),
 	Band(2, 50_000, 200_000),
@@ -27,8 +29,8 @@ def b2b_engine(as_of: date, lookback_days: int = 730, monetary_bands: list[Band]
 	Monetary bands are in company currency; tune them.
 	"""
 	scoring = ThresholdScoring(
-		recency=[Band(5, 0, 31), Band(4, 31, 91), Band(3, 91, 181), Band(2, 181, 366), Band(1, 366)],
-		frequency=[Band(1, 0, 2), Band(2, 2, 4), Band(3, 4, 7), Band(4, 7, 12), Band(5, 12)],
+		recency=B2B_RECENCY_BANDS,
+		frequency=B2B_FREQUENCY_BANDS,
 		monetary=monetary_bands or B2B_MONETARY_BANDS,
 	)
 	config = RfmConfig(as_of=as_of, lookback_days=lookback_days, returns_mode="reduce_monetary")

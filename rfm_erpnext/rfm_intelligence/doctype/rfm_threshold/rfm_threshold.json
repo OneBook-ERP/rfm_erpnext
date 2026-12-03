@@ -1,0 +1,52 @@
+{
+ "doctype": "DocType",
+ "name": "RFM Threshold",
+ "module": "RFM Intelligence",
+ "engine": "InnoDB",
+ "field_order": [
+  "metric",
+  "score",
+  "min_value",
+  "max_value"
+ ],
+ "fields": [
+  {
+   "fieldname": "metric",
+   "fieldtype": "Select",
+   "label": "Metric",
+   "options": "Recency\nFrequency\nMonetary",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "score",
+   "fieldtype": "Int",
+   "label": "Score",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "min_value",
+   "fieldtype": "Float",
+   "label": "Minimum (inclusive)",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "max_value",
+   "fieldtype": "Float",
+   "label": "Maximum (exclusive, blank = open)",
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "owner": "Administrator",
+ "modified": "2026-12-03 00:00:00",
+ "modified_by": "Administrator",
+ "creation": "2026-12-03 00:00:00",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

@@ -1,0 +1,199 @@
+{
+ "doctype": "DocType",
+ "name": "RFM Profile",
+ "module": "RFM Intelligence",
+ "engine": "InnoDB",
+ "field_order": [
+  "profile_name",
+  "enabled",
+  "company",
+  "source_section",
+  "source_doctype",
+  "lookback_days",
+  "monetary_basis",
+  "column_break_source",
+  "frequency_mode",
+  "returns_mode",
+  "scoring_section",
+  "scoring_method",
+  "score_levels",
+  "thresholds",
+  "cold_start_section",
+  "min_orders",
+  "min_spend",
+  "segments_section",
+  "cold_start_segment",
+  "fallback_segment",
+  "segment_rules"
+ ],
+ "fields": [
+  {
+   "fieldname": "profile_name",
+   "fieldtype": "Data",
+   "label": "Profile Name",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "source_section",
+   "fieldtype": "Section Break",
+   "label": "Source and Window"
+  },
+  {
+   "fieldname": "source_doctype",
+   "fieldtype": "Select",
+   "label": "Source Doctype",
+   "options": "Sales Invoice",
+   "default": "Sales Invoice",
+   "reqd": 1,
+   "description": "One source per profile avoids double counting."
+  },
+  {
+   "fieldname": "lookback_days",
+   "fieldtype": "Int",
+   "label": "Lookback Days",
+   "default": "365",
+   "reqd": 1
+  },
+  {
+   "fieldname": "monetary_basis",
+   "fieldtype": "Select",
+   "label": "Monetary Basis",
+   "options": "Net Total\nGrand Total",
+   "default": "Net Total",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_source",
+   "fieldtype": "Column Break",
+   "label": "Column Break Source"
+  },
+  {
+   "fieldname": "frequency_mode",
+   "fieldtype": "Select",
+   "label": "Frequency Mode",
+   "options": "distinct_documents\ndistinct_days",
+   "default": "distinct_documents",
+   "reqd": 1
+  },
+  {
+   "fieldname": "returns_mode",
+   "fieldtype": "Select",
+   "label": "Returns Mode",
+   "options": "reduce_monetary\nreduce_both\ntrack_separately",
+   "default": "reduce_monetary",
+   "reqd": 1
+  },
+  {
+   "fieldname": "scoring_section",
+   "fieldtype": "Section Break",
+   "label": "Scoring"
+  },
+  {
+   "fieldname": "scoring_method",
+   "fieldtype": "Select",
+   "label": "Scoring Method",
+   "options": "Quantile\nThreshold",
+   "default": "Quantile",
+   "reqd": 1
+  },
+  {
+   "fieldname": "score_levels",
+   "fieldtype": "Int",
+   "label": "Score Levels",
+   "default": "5",
+   "depends_on": "eval:doc.scoring_method=='Quantile'"
+  },
+  {
+   "fieldname": "thresholds",
+   "fieldtype": "Table",
+   "label": "Thresholds",
+   "options": "RFM Threshold",
+   "depends_on": "eval:doc.scoring_method=='Threshold'"
+  },
+  {
+   "fieldname": "cold_start_section",
+   "fieldtype": "Section Break",
+   "label": "Cold Start"
+  },
+  {
+   "fieldname": "min_orders",
+   "fieldtype": "Int",
+   "label": "Min Orders",
+   "default": "1"
+  },
+  {
+   "fieldname": "min_spend",
+   "fieldtype": "Currency",
+   "label": "Min Spend",
+   "default": "0"
+  },
+  {
+   "fieldname": "segments_section",
+   "fieldtype": "Section Break",
+   "label": "Segments"
+  },
+  {
+   "fieldname": "cold_start_segment",
+   "fieldtype": "Data",
+   "label": "Cold Start Segment",
+   "default": "New Customers"
+  },
+  {
+   "fieldname": "fallback_segment",
+   "fieldtype": "Data",
+   "label": "Fallback Segment",
+   "description": "Used when no rule matches. Leave blank to fail loudly."
+  },
+  {
+   "fieldname": "segment_rules",
+   "fieldtype": "Table",
+   "label": "Segment Rules",
+   "options": "RFM Segment Rule",
+   "reqd": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1
+  },
+  {
+   "role": "Sales Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "owner": "Administrator",
+ "modified": "2026-12-03 00:00:00",
+ "modified_by": "Administrator",
+ "creation": "2026-12-03 00:00:00",
+ "states": [],
+ "autoname": "field:profile_name",
+ "naming_rule": "By fieldname",
+ "track_changes": 1
+}
