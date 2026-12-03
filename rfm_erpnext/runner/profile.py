@@ -48,4 +48,5 @@ def _matrix(profile) -> SegmentMatrix:
 		health,
 		fallback=profile.fallback_segment or None,
 		cold_start_segment=profile.cold_start_segment,
+		lost_segment=profile.lost_segment or None,
 	)

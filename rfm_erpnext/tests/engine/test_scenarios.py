@@ -103,3 +103,15 @@ def test_every_default_segment_appears_in_a_mixed_population():
 	population = build_population(AS_OF)
 	segments = {r.segment for r in d2c_engine(AS_OF).run(population.transactions)}
 	assert segments == set(PRIMARY_SEGMENT.values())
+
+
+def test_customers_who_leave_the_window_are_reported_as_lost_so_nobody_disappears():
+	population = build_population(AS_OF)
+	first = d2c_engine(AS_OF).run(population.transactions)
+	later = d2c_engine(AS_OF + timedelta(days=120)).run(
+		population.transactions, previous={r.customer: r.segment for r in first}
+	)
+	lost = [r for r in later if r.segment == "Lost"]
+	assert lost
+	assert all(r.is_lapsed and r.movement == "slipped" for r in lost)
+	assert len(later) == len(first)

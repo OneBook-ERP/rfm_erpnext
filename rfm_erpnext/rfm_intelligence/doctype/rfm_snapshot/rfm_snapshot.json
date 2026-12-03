@@ -12,6 +12,7 @@
   "previous_segment",
   "movement",
   "is_cold_start",
+  "is_lapsed",
   "scores_section",
   "rfm_code",
   "r_score",
@@ -88,6 +89,12 @@
    "fieldname": "is_cold_start",
    "fieldtype": "Check",
    "label": "Is Cold Start"
+  },
+  {
+   "fieldname": "is_lapsed",
+   "fieldtype": "Check",
+   "label": "Is Lapsed",
+   "description": "No sale in the window; carried forward from the previous run."
   },
   {
    "fieldname": "scores_section",

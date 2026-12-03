@@ -19,6 +19,7 @@ SNAPSHOT_FIELDS = (
 	"previous_segment",
 	"movement",
 	"is_cold_start",
+	"is_lapsed",
 	"rfm_code",
 	"r_score",
 	"f_score",
@@ -70,11 +71,9 @@ def write_snapshots(run: str, profile: str, results) -> None:
 				result.previous_segment,
 				result.movement,
 				int(result.is_cold_start),
-				result.scores.code,
-				result.scores.recency,
-				result.scores.frequency,
-				result.scores.monetary,
-				result.metrics.recency_days,
+				int(result.is_lapsed),
+				*_score_columns(result.scores),
+				result.metrics.recency_days or 0,
 				result.metrics.frequency,
 				result.metrics.monetary,
 				result.metrics.return_value,
@@ -85,3 +84,10 @@ def write_snapshots(run: str, profile: str, results) -> None:
 		)
 	if rows:
 		frappe.db.bulk_insert("RFM Snapshot", SNAPSHOT_FIELDS, rows)
+
+
+def _score_columns(scores) -> tuple:
+	"""rfm_code, R, F, M. Lapsed customers are unscored: no code and 0, since integer columns are not nullable."""
+	if scores is None:
+		return (None, 0, 0, 0)
+	return (scores.code, scores.recency, scores.frequency, scores.monetary)

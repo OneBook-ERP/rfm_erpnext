@@ -74,3 +74,19 @@ class TestRunner(IntegrationTestCase):
 		self.assertEqual(run.status, "Failed")
 		self.assertIn("source offline", run.error)
 		self.assertFalse(self.snapshots(run.name))
+
+	def test_lost_customers_are_stored_without_scores_and_flagged(self):
+		execute_profile(self.profile.name, AS_OF)
+		later = execute_profile(self.profile.name, date(2027, 6, 30))
+		lost = self.snapshots(later, segment="Lost")
+		self.assertTrue(lost)
+		for snapshot in lost:
+			self.assertEqual((snapshot.is_lapsed, snapshot.movement), (1, "slipped"))
+			self.assertIsNone(snapshot.rfm_code)
+			self.assertEqual((snapshot.frequency, snapshot.monetary), (0, 0))
+
+	def test_lost_customers_are_not_carried_into_a_third_run(self):
+		execute_profile(self.profile.name, AS_OF)
+		execute_profile(self.profile.name, date(2027, 6, 30))
+		third = execute_profile(self.profile.name, date(2027, 9, 30))
+		self.assertEqual(self.snapshots(third), [])

@@ -43,7 +43,7 @@ class RfmConfig:
 @dataclass(frozen=True)
 class Metrics:
 	customer: str
-	recency_days: int
+	recency_days: int | None
 	frequency: int
 	monetary: float
 	return_value: float

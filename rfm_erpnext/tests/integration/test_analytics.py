@@ -59,8 +59,22 @@ class TestAnalytics(IntegrationTestCase):
 		self.assertEqual(sum(t["customers"] for t in transitions), self.second_total)
 		self.assertTrue(all(t["from_segment"] and t["to_segment"] for t in transitions))
 
-	def test_customers_whose_last_order_leaves_the_window_drop_out_of_the_next_run(self):
-		self.assertLess(self.second_total, self.total)
+	def test_customers_whose_last_order_leaves_the_window_are_reported_as_lost(self):
+		self.assertEqual(self.second_total, self.total)
+		lost = api.get_customers(self.profile, self.second, segment="Lost")
+		self.assertGreater(lost["total"], 0)
+		self.assertTrue(all(row["is_lapsed"] and row["rfm_code"] is None for row in lost["rows"]))
+
+	def test_lost_customers_are_left_out_of_the_score_matrix(self):
+		cells = api.get_matrix(self.profile, self.second)["cells"]
+		lost = api.get_customers(self.profile, self.second, segment="Lost")["total"]
+		self.assertEqual(sum(c["customers"] for c in cells), self.second_total - lost)
+
+	def test_lost_customers_show_up_in_the_overview_with_no_revenue(self):
+		lost = next(
+			s for s in api.get_overview(self.profile, self.second)["segments"] if s["segment"] == "Lost"
+		)
+		self.assertEqual(lost["monetary"], 0)
 
 	def test_first_run_has_no_transitions(self):
 		self.assertEqual(api.get_migration(self.profile, self.first)["transitions"], [])

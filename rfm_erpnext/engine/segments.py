@@ -39,6 +39,7 @@ class SegmentMatrix:
 		health: dict[str, int],
 		fallback: str | None = None,
 		cold_start_segment: str = "New Customers",
+		lost_segment: str | None = None,
 	):
 		priorities = [rule.priority for rule in rules]
 		if len(set(priorities)) != len(priorities):
@@ -47,7 +48,10 @@ class SegmentMatrix:
 		if missing - health.keys():
 			raise ValueError(f"Segments without a health rank: {sorted(missing - health.keys())}")
 		self.rules = sorted(rules, key=lambda rule: rule.priority)
-		self.health = health
+		self.lost_segment = lost_segment
+		self.health = (
+			{**health, lost_segment: min(health.values(), default=1) - 1} if lost_segment else health
+		)
 		self.fallback = fallback
 		self.cold_start_segment = cold_start_segment
 
@@ -85,4 +89,4 @@ def default_matrix() -> SegmentMatrix:
 		"Cannot Lose Them": 2,
 		"Hibernating": 1,
 	}
-	return SegmentMatrix(rules, health)
+	return SegmentMatrix(rules, health, lost_segment="Lost")

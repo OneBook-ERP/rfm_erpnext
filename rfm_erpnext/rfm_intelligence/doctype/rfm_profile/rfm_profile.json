@@ -24,6 +24,7 @@
   "segments_section",
   "cold_start_segment",
   "fallback_segment",
+  "lost_segment",
   "segment_rules"
  ],
  "fields": [
@@ -159,6 +160,13 @@
    "fieldtype": "Data",
    "label": "Fallback Segment",
    "description": "Used when no rule matches. Leave blank to fail loudly."
+  },
+  {
+   "fieldname": "lost_segment",
+   "fieldtype": "Data",
+   "label": "Lost Segment",
+   "default": "Lost",
+   "description": "Customers seen last run with no sale in the window are reported once as this segment. Blank turns it off."
   },
   {
    "fieldname": "segment_rules",

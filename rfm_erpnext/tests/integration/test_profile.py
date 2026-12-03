@@ -50,3 +50,9 @@ class TestProfile(IntegrationTestCase):
 	def test_unknown_preset_is_rejected(self):
 		with self.assertRaises(ValueError):
 			create_profile("Bad Preset", get_test_company(), "Mystery", save=False)
+
+	def test_lost_segment_comes_from_the_profile(self):
+		profile = create_profile("Lost Test", get_test_company(), "D2C")
+		self.assertEqual(engine_from_profile(profile, AS_OF).matrix.lost_segment, "Lost")
+		profile.lost_segment = ""
+		self.assertIsNone(engine_from_profile(profile, AS_OF).matrix.lost_segment)

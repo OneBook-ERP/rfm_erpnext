@@ -19,6 +19,7 @@ ROW_FIELDS = [
 	"customer_group",
 	"territory",
 	"is_cold_start",
+	"is_lapsed",
 ]
 
 
@@ -85,7 +86,7 @@ def get_matrix(profile: str, run: str | None = None) -> dict:
 	run = resolve_run(profile, run)
 	rows = frappe.get_all(
 		SNAPSHOT,
-		{"run": run},
+		{"run": run, "r_score": [">", 0]},
 		["r_score", "f_score", COUNT, SUM_MONETARY],
 		group_by="r_score, f_score",
 	)
