@@ -278,3 +278,9 @@ app_license = "mit"
 # ------------
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
+
+after_install = "rfm_erpnext.install.after_install"
+after_migrate = ["rfm_erpnext.install.ensure_customer_fields"]
+
+doctype_js = {"Customer": "public/js/customer.js"}
+doctype_list_js = {"Customer": "public/js/customer_list.js"}

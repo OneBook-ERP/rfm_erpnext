@@ -5,6 +5,7 @@ import traceback
 import frappe
 from frappe.utils import getdate, now_datetime
 
+from rfm_erpnext.runner.customer_view import sync_customer_fields
 from rfm_erpnext.runner.profile import engine_from_profile
 from rfm_erpnext.runner.snapshots import previous_segments, write_snapshots
 from rfm_erpnext.runner.source import load_transactions
@@ -34,6 +35,7 @@ def execute_profile(profile_name: str, as_of=None) -> str:
 			load_transactions(profile, as_of), previous_segments(profile_name, as_of)
 		)
 		write_snapshots(run.name, profile_name, results)
+		sync_customer_fields(results)
 	except Exception:
 		frappe.db.rollback(save_point=SAVEPOINT)
 		_mark(run, "Failed", error=traceback.format_exc())

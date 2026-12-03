@@ -2,7 +2,7 @@
 
 import frappe
 
-from rfm_erpnext.runner import analytics
+from rfm_erpnext.runner import analytics, customer_view
 from rfm_erpnext.runner.run import execute_profile
 
 
@@ -55,3 +55,26 @@ def get_customers(
 def run_now(profile):
 	frappe.has_permission("RFM Profile", "write", throw=True)
 	frappe.enqueue(execute_profile, queue="long", profile_name=profile)
+
+
+@frappe.whitelist()
+def get_customer_summary(customer):
+	frappe.has_permission("Customer", "read", doc=customer, throw=True)
+	frappe.has_permission("RFM Snapshot", "read", throw=True)
+	return customer_view.get_customer_summary(customer)
+
+
+@frappe.whitelist()
+def create_follow_up(customer):
+	frappe.has_permission("Customer", "read", doc=customer, throw=True)
+	frappe.has_permission("ToDo", "create", throw=True)
+	return customer_view.create_follow_up(customer)
+
+
+@frappe.whitelist()
+def create_follow_ups(customers):
+	customers = frappe.parse_json(customers)
+	frappe.has_permission("ToDo", "create", throw=True)
+	for customer in customers:
+		frappe.has_permission("Customer", "read", doc=customer, throw=True)
+	return customer_view.create_follow_ups(customers)

@@ -3,8 +3,10 @@ import { computed, onMounted, ref, watch } from "vue";
 import { Badge, Button, FormControl } from "frappe-ui";
 import { BarChart, DonutChart, HeatmapChart, NumberCard } from "frappe-ui/charts";
 
+import RfmGrid from "./RfmGrid.vue";
 import {
 	atRiskRevenueShare,
+	gridRows,
 	heatmapRows,
 	movementCount,
 	segmentColor,
@@ -39,6 +41,7 @@ const segments = computed(() => {
 const donut = computed(() => segments.value.map((s) => ({ segment: s.segment, customers: s.customers })));
 const revenue = computed(() => segments.value.map((s) => ({ segment: s.segment, revenue: s.monetary })));
 const colors = computed(() => Object.fromEntries(segments.value.map((s) => [s.segment, segmentColor(s.segment)])));
+const grid = computed(() => gridRows(matrix.value));
 const heatmap = computed(() => heatmapRows(matrix.value));
 const transitions = computed(() => transitionRows(migration.value.transitions));
 const slipped = computed(() => movementCount(migration.value.movements, "slipped"));
@@ -199,6 +202,8 @@ onMounted(async () => {
 					/>
 				</div>
 			</div>
+
+			<RfmGrid :rows="grid" :selected="filters.segment" :format="money" @select="selectSegment" />
 
 			<div class="grid gap-4 lg:grid-cols-2">
 				<div class="h-96">

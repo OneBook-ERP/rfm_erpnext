@@ -49,6 +49,22 @@ class TestAnalytics(IntegrationTestCase):
 		self.assertAlmostEqual(sum(c["monetary"] for c in matrix["cells"]), float(revenue), places=1)
 		self.assertTrue(all(1 <= c["recency"] <= 5 and 1 <= c["frequency"] <= 5 for c in matrix["cells"]))
 
+	def test_each_matrix_cell_names_its_most_common_segment(self):
+		counts = frappe.db.sql(
+			"""select r_score, f_score, segment, count(*) n from `tabRFM Snapshot`
+			where run=%s and r_score > 0 group by r_score, f_score, segment""",
+			self.first,
+			as_dict=True,
+		)
+		for cell in api.get_matrix(self.profile, self.first)["cells"]:
+			self.assertEqual(set(cell), {"recency", "frequency", "customers", "monetary", "segment"})
+			in_cell = {
+				c.segment: c.n
+				for c in counts
+				if (c.r_score, c.f_score) == (cell["recency"], cell["frequency"])
+			}
+			self.assertEqual(in_cell[cell["segment"]], max(in_cell.values()))
+
 	def test_migration_counts_every_customer_by_movement(self):
 		migration = api.get_migration(self.profile, self.second)
 		self.assertEqual(sum(m["customers"] for m in migration["movements"]), self.second_total)

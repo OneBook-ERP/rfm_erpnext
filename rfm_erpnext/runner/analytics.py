@@ -83,23 +83,32 @@ def get_overview(profile: str, run: str | None = None) -> dict:
 
 
 def get_matrix(profile: str, run: str | None = None) -> dict:
+	"""R by F cells with customers, revenue and the most common segment in each cell."""
 	run = resolve_run(profile, run)
 	rows = frappe.get_all(
 		SNAPSHOT,
 		{"run": run, "r_score": [">", 0]},
-		["r_score", "f_score", COUNT, SUM_MONETARY],
-		group_by="r_score, f_score",
+		["r_score", "f_score", "segment", COUNT, SUM_MONETARY],
+		group_by="r_score, f_score, segment",
 	)
-	cells = [
-		{
-			"recency": row.r_score,
-			"frequency": row.f_score,
-			"customers": row.customers,
-			"monetary": float(row.monetary or 0),
-		}
-		for row in rows
-	]
-	return {"run": run, "cells": cells}
+	cells = {}
+	for row in rows:
+		cell = cells.setdefault(
+			(row.r_score, row.f_score),
+			{
+				"recency": row.r_score,
+				"frequency": row.f_score,
+				"customers": 0,
+				"monetary": 0.0,
+				"_top": (0, ""),
+			},
+		)
+		cell["customers"] += row.customers
+		cell["monetary"] += float(row.monetary or 0)
+		cell["_top"] = max(cell["_top"], (row.customers, row.segment))
+	for cell in cells.values():
+		cell["segment"] = cell.pop("_top")[1]
+	return {"run": run, "cells": list(cells.values())}
 
 
 def get_migration(profile: str, run: str | None = None) -> dict:

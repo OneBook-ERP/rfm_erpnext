@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import {
 	atRiskRevenueShare,
+	gridRows,
 	heatmapRows,
 	movementCount,
 	segmentColor,
@@ -77,4 +78,25 @@ test("movementCount reads one movement and treats a missing one as zero", () => 
 	const movements = [{ movement: "slipped", customers: 15 }];
 	assert.equal(movementCount(movements, "slipped"), 15);
 	assert.equal(movementCount(movements, "upgraded"), 0);
+});
+
+test("gridRows lists recency from best to worst and frequency from low to high", () => {
+	const rows = gridRows([]);
+	assert.deepEqual(rows.map((row) => row.recency), [5, 4, 3, 2, 1]);
+	assert.deepEqual(rows[0].cells.map((cell) => cell.frequency), [1, 2, 3, 4, 5]);
+});
+
+test("gridRows fills empty cells with zero and no segment", () => {
+	const empty = gridRows([])[2].cells[3];
+	assert.deepEqual(
+		{ customers: empty.customers, monetary: empty.monetary, segment: empty.segment },
+		{ customers: 0, monetary: 0, segment: null }
+	);
+});
+
+test("gridRows puts a cell at its recency row and frequency column", () => {
+	const rows = gridRows([{ recency: 2, frequency: 4, customers: 13, monetary: 900, segment: "Loyal Customers" }]);
+	const cell = rows.find((row) => row.recency === 2).cells.find((c) => c.frequency === 4);
+	assert.equal(cell.customers, 13);
+	assert.equal(cell.segment, "Loyal Customers");
 });

@@ -37,6 +37,28 @@ export function segmentOrder(segments) {
 	return [...segments].sort((a, b) => rank(a) - rank(b));
 }
 
+/** The RFM grid: one row per recency, best on top, each with a cell per frequency. */
+export function gridRows(cells, levels = 5) {
+	const found = new Map(cells.map((cell) => [`${cell.recency}-${cell.frequency}`, cell]));
+	return Array.from({ length: levels }, (_, index) => {
+		const recency = levels - index;
+		return {
+			recency,
+			cells: Array.from({ length: levels }, (_, column) => {
+				const frequency = column + 1;
+				const cell = found.get(`${recency}-${frequency}`);
+				return {
+					recency,
+					frequency,
+					customers: cell?.customers ?? 0,
+					monetary: cell?.monetary ?? 0,
+					segment: cell?.segment ?? null,
+				};
+			}),
+		};
+	});
+}
+
 /** One row per cell of the recency by frequency grid, best recency on top, empty cells as zero. */
 export function heatmapRows(cells, levels = 5) {
 	const found = new Map(cells.map((cell) => [`${cell.recency}-${cell.frequency}`, cell]));
